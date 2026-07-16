@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SQLite Index Lab</title>
+    <link rel="stylesheet" href="/static/lab.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">SQLite Index Performance Lab</p>
+        <h1>인덱스 실험실</h1>
+      </div>
+      <nav>
+        <a href="/docs">API docs</a>
+        <a href="/health">Health</a>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <aside class="sidebar" aria-label="실험 선택">
+        <section class="panel">
+          <h2>실험 질문</h2>
+          <div id="experiment-list" class="experiment-list"></div>
+        </section>
+
+        <section class="panel">
+          <h2>조건</h2>
+          <label>
+            데이터 행 수
+            <select id="row-count">
+              <option value="1000">1,000</option>
+              <option value="5000">5,000</option>
+              <option value="10000" selected>10,000</option>
+              <option value="50000">50,000</option>
+            </select>
+          </label>
+          <label>
+            반복 횟수
+            <input id="repeats" type="number" min="1" max="20" value="5" />
+          </label>
+          <label>
+            예열 횟수
+            <input id="warmups" type="number" min="0" max="10" value="2" />
+          </label>
+          <button id="run-button" type="button">실험 실행</button>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section class="hero">
+          <div>
+            <p class="eyebrow">학습 목표</p>
+            <h2 id="experiment-title">과목+날짜 검색: 복합 인덱스가 필요한 순간</h2>
+            <p id="experiment-question">
+              subject와 created_at을 함께 쓰는 쿼리에서 복합 인덱스의 효과를 봅니다.
+            </p>
+          </div>
+          <div class="status-box">
+            <span id="run-status">대기 중</span>
+          </div>
+        </section>
+
+        <section class="explain-grid">
+          <article>
+            <h3>무엇을 비교하나</h3>
+            <p id="experiment-expected"></p>
+          </article>
+          <article>
+            <h3>어떻게 읽나</h3>
+            <p>Median은 대표 조회 시간, P95는 느린 쪽 실행 시간, Insert는 같은 새 데이터를 넣는 비용입니다.</p>
+          </article>
+          <article>
+            <h3>핵심 표시</h3>
+            <p>SCAN은 훑기, SEARCH는 찾아가기입니다. SEARCH가 나와도 결과가 많으면 항상 빠르지는 않습니다.</p>
+          </article>
+        </section>
+
+        <section class="results-grid" aria-live="polite">
+          <article class="panel wide">
+            <div class="section-head">
+              <h2>전략별 결과</h2>
+              <span id="result-count"></span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>전략</th>
+                    <th>Median</th>
+                    <th>P95</th>
+                    <th>Insert</th>
+                    <th>DB 크기</th>
+                    <th>Plan</th>
+                    <th>결과 행</th>
+                  </tr>
+                </thead>
+                <tbody id="results-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h2>조회 시간</h2>
+            <div id="latency-chart" class="chart"></div>
+          </article>
+
+          <article class="panel">
+            <h2>비용 비교</h2>
+            <div id="cost-chart" class="chart"></div>
+          </article>
+        </section>
+
+        <section class="panel">
+          <h2>이번 실험 해석</h2>
+          <div id="takeaway" class="takeaway">
+            실험을 실행하면 가장 빠른 전략, SCAN/SEARCH 전략, 삽입 비용이 큰 전략을 함께 보여줍니다.
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/static/lab.js"></script>
+  </body>
+</html>

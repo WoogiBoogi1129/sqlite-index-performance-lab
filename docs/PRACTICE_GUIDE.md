@@ -22,7 +22,25 @@ git clone https://github.com/WoogiBoogi1129/sqlite-index-performance-lab.git
 cd sqlite-index-performance-lab
 ```
 
-## 빠른 실험
+## 웹 실습 화면 열기
+
+```bash
+uvicorn app.main:app --reload
+```
+
+브라우저에서 `http://127.0.0.1:8000/lab`을 엽니다.
+
+첫 실습은 다음 순서를 추천합니다.
+
+1. `과목+날짜 검색`을 선택하고 `실험 실행`을 누릅니다.
+2. `Plan`에서 `SCAN`과 `SEARCH`가 어떤 전략에 나오는지 봅니다.
+3. `Median`, `P95`, `Insert`, `DB 크기`를 함께 비교합니다.
+4. `작성자 검색`으로 바꾸어 단일 인덱스 효과를 확인합니다.
+5. `답변 완료 검색`으로 바꾸어 결과가 많은 조건에서는 인덱스 효과가 제한될 수 있음을 확인합니다.
+
+웹 실습 화면은 결과를 파일로 저장하지 않습니다. 새로 실행할 때마다 임시 DB를 만들고 요청이 끝나면 정리합니다.
+
+## CLI 빠른 실험
 
 ```bash
 python run_all.py --fast --cleanup

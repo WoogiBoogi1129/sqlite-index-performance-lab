@@ -26,3 +26,10 @@ class ExplainRequest(BaseModel):
     row_count: int = Field(default=10_000, ge=1_000, le=500_000)
     strategy: StrategyName
     query_name: QueryName
+
+
+class CompareRequest(BaseModel):
+    row_count: int = Field(default=10_000, ge=1_000, le=100_000)
+    repeats: int = Field(default=5, ge=1, le=20)
+    warmups: int = Field(default=2, ge=0, le=10)
+    query_name: QueryName = "subject_date_range"
