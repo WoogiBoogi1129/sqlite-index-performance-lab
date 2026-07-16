@@ -18,6 +18,7 @@ def test_composite_query_uses_composite_index(tmp_path: Path) -> None:
 
     assert plan.uses_search
     assert "idx_questions_subject_created" in plan.used_indexes
+    assert "idx_questions_subject_created" in plan.summary
 
 
 def test_scan_and_search_are_distinguished(tmp_path: Path) -> None:

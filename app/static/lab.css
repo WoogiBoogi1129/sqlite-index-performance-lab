@@ -183,9 +183,27 @@ button#run-button {
   cursor: pointer;
 }
 
-button#run-button:disabled {
+button#run-button:disabled,
+.secondary-button:disabled {
   cursor: progress;
   opacity: 0.65;
+}
+
+.secondary-button {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .explain-grid,
@@ -254,6 +272,19 @@ th {
 .plan.scan {
   background: #fff7ed;
   color: var(--warn);
+}
+
+details summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details pre {
+  max-width: 520px;
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font: 12px/1.45 "Cascadia Mono", Consolas, monospace;
 }
 
 .chart {

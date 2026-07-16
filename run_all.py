@@ -15,6 +15,7 @@ from src.config import (
     FULL_ROW_COUNT,
     INSERT_ROW_COUNT,
 )
+from src.scale_study import DEFAULT_SCALE_ROWS, ScaleStudyResult, run_scale_study
 from src.visualization import show_plots
 
 
@@ -23,7 +24,15 @@ def parse_args() -> argparse.Namespace:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--fast", action="store_true", help="Run 10,000-row quick experiment.")
     mode.add_argument("--full", action="store_true", help="Run 500,000-row full experiment.")
+    mode.add_argument("--scale-study", action="store_true", help="Compare default or selected row scales.")
     parser.add_argument("--rows", type=int, help="Override row count, useful for CI smoke tests.")
+    parser.add_argument(
+        "--scale-rows",
+        type=int,
+        nargs="+",
+        default=list(DEFAULT_SCALE_ROWS),
+        help="Row counts for --scale-study, for example: --scale-rows 10000 50000 100000.",
+    )
     parser.add_argument("--repeats", type=int, help="Measured repeats per query.")
     parser.add_argument("--warmups", type=int, help="Warm-cache executions before measurement.")
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED, help="Random seed.")
@@ -54,17 +63,22 @@ def choose_repeats(args: argparse.Namespace) -> int:
 def print_query_table(query_name: str, rows: list[BenchmarkResult]) -> None:
     print()
     print(f"Query: {query_name}")
-    print("Strategy          Median(ms)  P95(ms)  Insert(ms)  Size(MB)  Plan")
-    print("-" * 72)
+    print(
+        "Strategy          Median(ms)  P95(ms)  Insert Median  Insert P95  "
+        "Size(MB)  Plan                         Used indexes"
+    )
+    print("-" * 126)
     for result in rows:
-        plan = "SEARCH" if result.uses_search else "SCAN" if result.uses_scan else "OTHER"
+        used_indexes = ", ".join(result.used_indexes) if result.used_indexes else "-"
         print(
             f"{result.strategy:<18}"
             f"{result.median_ms:>10.3f}"
             f"{result.p95_ms:>9.3f}"
-            f"{result.insert_ms:>12.3f}"
+            f"{result.insert_median_ms:>15.3f}"
+            f"{result.insert_p95_ms:>12.3f}"
             f"{result.database_mb:>10.2f}  "
-            f"{plan}"
+            f"{result.query_plan_summary:<28}  "
+            f"{used_indexes}"
         )
 
 
@@ -74,6 +88,35 @@ def print_summary(results: list[BenchmarkResult]) -> None:
         by_query.setdefault(result.query_name, []).append(result)
     for query_name, rows in by_query.items():
         print_query_table(query_name, rows)
+
+
+def format_speedup(value: float | None) -> str:
+    if value is None:
+        return "n/a"
+    return f"{value:.2f}x"
+
+
+def print_scale_table(results: list[ScaleStudyResult]) -> None:
+    print()
+    print("Scale study")
+    print(
+        "Rows      Query                     Strategy          Median(ms)  P95(ms)  "
+        "Speedup  Plan                         Used indexes                 Result rows"
+    )
+    print("-" * 150)
+    for result in results:
+        used_indexes = ", ".join(result.used_indexes) if result.used_indexes else "-"
+        print(
+            f"{result.row_count:>8,}  "
+            f"{result.query_name:<24}  "
+            f"{result.strategy:<18}"
+            f"{result.median_ms:>10.3f}"
+            f"{result.p95_ms:>9.3f}  "
+            f"{format_speedup(result.speedup):>7}  "
+            f"{result.query_plan_summary:<28}  "
+            f"{used_indexes:<29}"
+            f"{result.result_count:>11,}"
+        )
 
 
 def run() -> None:
@@ -87,12 +130,30 @@ def run() -> None:
         raise ValueError("repeats must be positive")
     if warmups < 0:
         raise ValueError("warmups cannot be negative")
+    if any(row_count < 1 for row_count in args.scale_rows):
+        raise ValueError("scale row counts must be positive")
 
     print("SQLite Index Performance Lab")
-    print(f"Rows: {row_count:,}")
+    if args.scale_study:
+        print(f"Scale rows: {', '.join(f'{value:,}' for value in args.scale_rows)}")
+    else:
+        print(f"Rows: {row_count:,}")
     print(f"Warmups: {warmups}, repeats: {repeats}, seed: {args.seed}")
+    print("Insert timing: repeated batches of up to 2,000 rows (default 10,000 rows = 5 batches).")
     print(f"SQLite: {sqlite3.sqlite_version}")
     print("Results are printed only; CSV, JSON, PNG, and DB files are not saved to Git.")
+
+    if args.scale_study:
+        scale_results = run_scale_study(
+            row_counts=tuple(args.scale_rows),
+            repeats=repeats,
+            warmups=warmups,
+            seed=args.seed,
+            cleanup=args.cleanup,
+            insert_count=args.insert_count,
+        )
+        print_scale_table(scale_results)
+        return
 
     results = run_benchmark(
         row_count=row_count,

@@ -31,6 +31,9 @@ def test_benchmark_and_explain_requests() -> None:
     assert body["strategy"] == "composite_index"
     assert body["result_count"] > 0
     assert body["uses_search"] is True
+    assert body["insert_ms"] == body["insert_median_ms"]
+    assert body["insert_batch_count"] >= 1
+    assert "idx_questions_subject_created" in body["query_plan_summary"]
 
     explain_response = client.post(
         "/explain",
@@ -66,6 +69,44 @@ def test_compare_benchmark_returns_all_strategies() -> None:
     ]
     assert body["interpretation"]["fastest_strategy"] in body["strategies"]
     assert body["interpretation"]["search_strategies"]
+
+
+def test_scale_benchmark_endpoint() -> None:
+    response = client.post(
+        "/benchmark/scale",
+        json={
+            "row_counts": [1000, 2000],
+            "repeats": 1,
+            "warmups": 0,
+            "query_name": "subject_date_range",
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["request"]["row_counts"] == [1000, 2000]
+    assert {row["row_count"] for row in body["results"]} == {1000, 2000}
+    assert [row["strategy"] for row in body["results"][:4]] == [
+        "no_index",
+        "single_index",
+        "composite_index",
+        "over_indexed",
+    ]
+    assert all("query_plan_summary" in row for row in body["results"])
+
+
+def test_scale_benchmark_rejects_too_many_rows() -> None:
+    response = client.post(
+        "/benchmark/scale",
+        json={
+            "row_counts": [1000, 2000, 3000, 4000],
+            "repeats": 1,
+            "warmups": 0,
+            "query_name": "subject_date_range",
+        },
+    )
+
+    assert response.status_code == 422
 
 
 def test_invalid_input_is_rejected() -> None:
