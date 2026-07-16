@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 StrategyName = Literal["no_index", "single_index", "composite_index", "over_indexed"]
 QueryName = Literal[
@@ -33,3 +33,18 @@ class CompareRequest(BaseModel):
     repeats: int = Field(default=5, ge=1, le=20)
     warmups: int = Field(default=2, ge=0, le=10)
     query_name: QueryName = "subject_date_range"
+
+
+class ScaleRequest(BaseModel):
+    row_counts: list[int] = Field(default_factory=lambda: [10_000, 50_000, 100_000], min_length=1, max_length=3)
+    repeats: int = Field(default=3, ge=1, le=10)
+    warmups: int = Field(default=1, ge=0, le=5)
+    query_name: QueryName = "subject_date_range"
+
+    @model_validator(mode="after")
+    def validate_row_counts(self) -> "ScaleRequest":
+        if any(row_count < 1_000 or row_count > 100_000 for row_count in self.row_counts):
+            raise ValueError("row_counts must be between 1,000 and 100,000")
+        if sum(self.row_counts) > 160_000:
+            raise ValueError("row_counts total must be 160,000 or less")
+        return self

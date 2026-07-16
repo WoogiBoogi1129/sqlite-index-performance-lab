@@ -13,6 +13,7 @@ class QuerySpec:
     name: str
     sql: str
     purpose: str
+    order_sensitive: bool = False
 
 
 QUERIES: dict[str, QuerySpec] = {
@@ -38,8 +39,14 @@ QUERIES: dict[str, QuerySpec] = {
     ),
     "recent_subject_questions": QuerySpec(
         name="recent_subject_questions",
-        sql=("SELECT * FROM questions WHERE subject = ? ORDER BY created_at DESC LIMIT 50"),
+        sql=(
+            "SELECT * FROM questions "
+            "WHERE subject = ? "
+            "ORDER BY created_at DESC, id DESC "
+            "LIMIT 50"
+        ),
         purpose="Checks filtering plus ordering behavior for the composite index.",
+        order_sensitive=True,
     ),
 }
 

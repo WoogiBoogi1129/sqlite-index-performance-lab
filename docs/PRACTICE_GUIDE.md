@@ -1,28 +1,25 @@
 # 실습 가이드
 
-## Windows Miniconda 환경 만들기
-
-Miniconda Prompt 또는 PowerShell에서 저장소 폴더로 이동한 뒤 실행합니다.
+## 1. 환경 만들기
 
 ```bash
 conda env create -f environment.yml
 conda activate sqlite-index-lab
 ```
 
-이미 환경을 만든 뒤 패키지만 다시 설치하려면 다음 명령을 사용합니다.
+또는 이미 Python 환경이 있다면 다음 명령을 사용합니다.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-## 저장소 clone
+재현용 고정 버전이 필요할 때는 다음을 사용할 수 있습니다.
 
 ```bash
-git clone https://github.com/WoogiBoogi1129/sqlite-index-performance-lab.git
-cd sqlite-index-performance-lab
+python -m pip install -r requirements-lock.txt
 ```
 
-## 웹 실습 화면 열기
+## 2. 웹 실습 화면 실행
 
 ```bash
 uvicorn app.main:app --reload
@@ -30,60 +27,49 @@ uvicorn app.main:app --reload
 
 브라우저에서 `http://127.0.0.1:8000/lab`을 엽니다.
 
-첫 실습은 다음 순서를 추천합니다.
+추천 순서:
 
-1. `과목+날짜 검색`을 선택하고 `실험 실행`을 누릅니다.
-2. `Plan`에서 `SCAN`과 `SEARCH`가 어떤 전략에 나오는지 봅니다.
-3. `Median`, `P95`, `Insert`, `DB 크기`를 함께 비교합니다.
+1. `과목+날짜 검색`을 선택하고 `전략 비교 실행`을 누릅니다.
+2. `Plan`에서 `SCAN`, `SEARCH using ...`, `with temp B-tree`를 확인합니다.
+3. `Median`, `P95`, `Insert Median`, `Insert P95`, `DB 크기`를 함께 비교합니다.
 4. `작성자 검색`으로 바꾸어 단일 인덱스 효과를 확인합니다.
-5. `답변 완료 검색`으로 바꾸어 결과가 많은 조건에서는 인덱스 효과가 제한될 수 있음을 확인합니다.
+5. `상태 검색`으로 바꾸어 결과가 많은 조건에서 인덱스 효과가 제한되는지 확인합니다.
+6. 시간이 충분하면 `규모별 비교 실행`으로 10,000·50,000·100,000행 결과를 비교합니다.
 
-웹 실습 화면은 결과를 파일로 저장하지 않습니다. 새로 실행할 때마다 임시 DB를 만들고 요청이 끝나면 정리합니다.
-
-## CLI 빠른 실험
+## 3. CLI 빠른 실험
 
 ```bash
 python run_all.py --fast --cleanup
 ```
 
-10,000행으로 빠르게 실행합니다. 처음 실습할 때 가장 추천하는 명령입니다.
-
-## 기본 실험
+행 수와 반복 횟수를 줄인 smoke test:
 
 ```bash
-python run_all.py --cleanup
+python run_all.py --rows 1000 --repeats 2 --warmups 1 --insert-count 1000 --cleanup
 ```
 
-100,000행으로 실행합니다. 컴퓨터 성능에 따라 시간이 더 걸릴 수 있습니다.
+## 4. 규모별 비교
 
-## full 실험
+기본 규모:
 
 ```bash
-python run_all.py --full --cleanup
+python run_all.py --scale-study --cleanup
 ```
 
-500,000행으로 실행합니다. 시간이 오래 걸릴 수 있으므로 빠른 실험과 기본 실험이 잘 되는지 확인한 뒤 실행하세요.
-
-## 그래프 보기
+직접 지정:
 
 ```bash
-python run_all.py --fast --show-plots --cleanup
+python run_all.py --scale-study --scale-rows 10000 50000 100000 --cleanup
 ```
 
-그래프는 화면에만 표시되고 이미지 파일로 저장되지 않습니다. GUI가 없는 환경에서는 그래프 표시가 건너뛰어질 수 있습니다.
+규모별 표에는 행 수, 쿼리, 전략, Median, P95, `no_index` 대비 speedup, 실행 계획 요약, 사용 인덱스, 결과 행 수가 표시됩니다.
 
-## Swagger 실행
+## 5. 결과 읽기
 
-```bash
-uvicorn app.main:app --reload
-```
+`Median`은 반복 조회 시간의 중앙값이고, `P95`는 대부분의 실행이 그 이하에 들어오는 상위 지점입니다. `Insert Median`과 `Insert P95`는 신규 10,000행을 기본 2,000행씩 5개 배치로 삽입한 반복 측정 통계입니다.
 
-브라우저에서 `http://127.0.0.1:8000/docs`를 열고 `POST /benchmark` 또는 `POST /explain`을 실행합니다.
+`SEARCH using idx_questions_author`처럼 인덱스 이름이 표시되면 SQLite가 해당 인덱스를 실제 실행 계획에 사용한 것입니다. 다만 `SEARCH`가 항상 가장 빠르다는 뜻은 아닙니다. 결과 행 수가 많거나 정렬·테이블 접근 비용이 크면 실제 시간 차이가 작을 수 있습니다.
 
-## 자주 만나는 오류
+## 6. 정리
 
-`ModuleNotFoundError`가 나오면 현재 폴더가 저장소 루트인지 확인하고, `python -m pip install -r requirements.txt`를 다시 실행합니다.
-
-`matplotlib` 그래프 창이 뜨지 않으면 `--show-plots` 없이 실험을 실행해도 됩니다. 성능 비교 표는 터미널에 그대로 출력됩니다.
-
-실행 중 중단했다면 `.runtime/` 아래에 임시 DB가 남을 수 있습니다. 이 폴더는 Git에 올라가지 않으며, 다음 실행에서 새 임시 DB를 다시 만듭니다.
+`--cleanup`을 사용하면 현재 실행에서 만든 `.runtime/` 임시 DB가 삭제됩니다. 이 저장소는 DB, WAL, SHM, CSV, JSON, PNG 결과 파일을 커밋하지 않습니다.

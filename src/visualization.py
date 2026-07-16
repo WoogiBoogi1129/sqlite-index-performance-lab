@@ -30,9 +30,9 @@ def show_plots(results: list[BenchmarkResult]) -> None:
         axes[0, 0].set_title(f"Lookup time: {first_query}")
         axes[0, 0].set_ylabel("Median ms")
 
-        axes[0, 1].bar(labels, [row.insert_ms for row in rows])
+        axes[0, 1].bar(labels, [row.insert_median_ms for row in rows])
         axes[0, 1].set_title("Insert cost")
-        axes[0, 1].set_ylabel("ms")
+        axes[0, 1].set_ylabel("Median ms")
 
         axes[1, 0].bar(labels, [row.database_mb for row in rows])
         axes[1, 0].set_title("Database size")
