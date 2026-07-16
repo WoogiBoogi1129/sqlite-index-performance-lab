@@ -50,32 +50,47 @@ git clone https://github.com/WoogiBoogi1129/sqlite-index-performance-lab.git
 cd sqlite-index-performance-lab
 ```
 
-Python과 SQLite 버전을 확인합니다.
+이 가이드는 Miniconda 또는 Anaconda가 설치되어 있다고 가정합니다. 먼저 conda가 동작하는지 확인합니다.
+
+```bash
+conda --version
+```
+
+저장소의 `environment.yml`을 사용해 실험용 conda 환경을 만듭니다. 환경 이름은 `sqlite-index-lab`입니다.
+
+```powershell
+conda env create -f environment.yml
+conda activate sqlite-index-lab
+```
+
+이미 같은 이름의 환경이 있다면 새로 만들지 말고 업데이트합니다.
+
+```bash
+conda env update -f environment.yml --prune
+conda activate sqlite-index-lab
+```
+
+Windows PowerShell, macOS, Linux 모두 `conda activate sqlite-index-lab` 명령은 같습니다. 다만 처음 사용하는 셸에서는 `conda init`이 필요할 수 있습니다. PowerShell에서 활성화가 되지 않으면 다음 명령을 한 번 실행한 뒤 터미널을 새로 열어 다시 시도합니다.
+
+```powershell
+conda init powershell
+```
+
+macOS 또는 Linux 터미널에서 활성화가 되지 않으면 사용하는 셸에 맞게 초기화한 뒤 터미널을 새로 엽니다.
+
+```bash
+conda init bash
+```
+
+환경을 활성화한 뒤 Python과 SQLite 버전을 확인하고 테스트를 실행합니다.
 
 ```bash
 python --version
 python -c "import sqlite3; print(sqlite3.sqlite_version)"
+python -m pytest -q
 ```
 
-Windows PowerShell에서는 다음처럼 가상환경을 만들고 활성화합니다.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-pytest -q
-```
-
-macOS 또는 Linux에서는 다음처럼 실행합니다.
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-pytest -q
-```
-
-웹 화면을 사용하려면 의존성 설치 후 다음 명령을 실행하고 `http://127.0.0.1:8000/lab`을 엽니다.
+웹 화면을 사용하려면 conda 환경을 활성화한 뒤 다음 명령을 실행하고 `http://127.0.0.1:8000/lab`을 엽니다.
 
 ```bash
 uvicorn app.main:app --reload
@@ -257,10 +272,11 @@ DB 크기 증가율 =
 
 | 문제 | 해결 방법 |
 | --- | --- |
-| Python 명령을 찾을 수 없음 | `python --version`을 확인하고, Windows에서는 Python 설치 시 PATH 추가 여부를 확인 |
-| 가상환경이 활성화되지 않음 | PowerShell은 `.\.venv\Scripts\Activate.ps1`, macOS/Linux는 `source .venv/bin/activate` 사용 |
-| PowerShell 실행 정책 오류 | 현재 사용자 범위에서 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 설정한 뒤 다시 시도 |
-| 패키지 import 실패 | 가상환경 활성화 후 `python -m pip install -r requirements.txt` 재실행 |
+| Python 명령을 찾을 수 없음 | `conda activate sqlite-index-lab`이 되어 있는지 확인하고 `python --version` 재실행 |
+| conda 명령을 찾을 수 없음 | Miniconda 설치 여부를 확인하고 새 터미널을 연 뒤 `conda --version` 실행 |
+| conda 환경이 만들어지지 않음 | 프로젝트 루트에서 `conda env create -f environment.yml`을 실행했는지 확인 |
+| 가상환경이 활성화되지 않음 | `conda init powershell` 또는 `conda init bash` 실행 후 터미널을 새로 열고 `conda activate sqlite-index-lab` 재시도 |
+| 패키지 import 실패 | 환경 활성화 후 `conda env update -f environment.yml --prune` 실행 |
 | pytest 실패 | 실패한 테스트 이름과 메시지를 확인하고, 의존성 설치와 Python 버전을 먼저 확인 |
 | DB 파일이 잠김 | 실행 중인 Python, uvicorn, DB 뷰어를 종료한 뒤 `.runtime/` 안의 임시 DB를 정리 |
 | 이전 실험 파일 때문에 결과가 섞임 | `--cleanup`을 사용하고, 남은 `.runtime/` 파일이 있으면 실행 중인 프로그램 종료 후 정리 |
